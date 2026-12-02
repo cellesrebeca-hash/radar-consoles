@@ -1,0 +1,58 @@
+name: Radar de Consoles
+
+on:
+  schedule:
+    # A cada hora, no minuto 17 (UTC). Cada fonte respeita seu próprio intervalo configurado.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Consultar todas as fontes agora (ignora intervalos)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Executar ciclo de monitoramento
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ML_CLIENT_ID: ${{ secrets.ML_CLIENT_ID }}
+          ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+          RADAR_MAX_PRICE: ${{ vars.RADAR_MAX_PRICE || '3000' }}
+          RADAR_INTERVAL_PRIORITY_MIN: ${{ vars.RADAR_INTERVAL_PRIORITY_MIN || '60' }}
+          RADAR_INTERVAL_SECONDARY_MIN: ${{ vars.RADAR_INTERVAL_SECONDARY_MIN || '120' }}
+          RADAR_PERSIST_SQL_DUMP: "1"
+        run: python -m radar run ${{ inputs.force && '--force' || '' }}
+
+      - name: Testes (verificação rápida)
+        run: python -m unittest discover -s tests -t .
+
+      - name: Salvar histórico e painel no repositório
+        run: |
+          git config user.name "radar-bot"
+          git config user.email "radar-bot@users.noreply.github.com"
+          git add data/radar.sql docs/index.html
+          if git diff --cached --quiet; then
+            echo "Nada mudou."
+          else
+            git commit -m "dados: ciclo $(date -u +%Y-%m-%dT%H:%MZ)"
+            git pull --rebase --autostash || true
+            git push
+          fi

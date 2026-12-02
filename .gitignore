@@ -1,0 +1,8 @@
+# credenciais — NUNCA versionar
+.env
+# banco binário local (no GitHub o histórico vai em data/radar.sql)
+data/radar.db
+data/radar.db-journal
+__pycache__/
+*.pyc
+.venv/
