@@ -2,8 +2,8 @@ name: Radar de Consoles
 
 on:
   schedule:
-    # A cada hora, no minuto 17 (UTC). Cada fonte respeita seu próprio intervalo configurado.
-    - cron: "17 * * * *"
+    # A cada hora, no minuto 23 (UTC). Cada fonte respeita seu próprio intervalo configurado.
+    - cron: "23 * * * *"
   workflow_dispatch:
     inputs:
       force:
